@@ -1,0 +1,41 @@
+# --- Python -------------------------------------------------------------------
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# --- Environment / secrets ----------------------------------------------------
+# (This project needs no API keys, but keep the guard in place by convention.)
+.env
+.env.*
+
+# --- Jupyter artifacts --------------------------------------------------------
+*.ipynb
+.ipynb_checkpoints/
+
+# --- Data ---------------------------------------------------------------------
+# The full IMDB dataset is large and redistribution-gray, so it stays out of git.
+# Only the tiny balanced sample under data/sample/ is committed (see exception).
+*.csv
+*.xlsx
+!data/sample/imdb_sample.csv
+
+# --- Models / training output -------------------------------------------------
+# Fine-tuned weights are large and reproducible; ignore everything under models/
+# except the placeholder that keeps the empty folder in git.
+/models/*
+!/models/.gitkeep
+
+# --- Private handoff notes (not for the public repo) --------------------------
+BRING_BACK.md
+
+# --- OS / editor --------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

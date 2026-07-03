@@ -1,0 +1,64 @@
+# pyproject.toml - project metadata, dependencies, and tooling config (PEP 621).
+# This is the single source of truth for how the package is built and what it needs.
+# A mirrored requirements.txt is provided for users who prefer plain `pip install -r`.
+
+[build-system]
+# Hatchling is a small, standards-compliant build backend. It reads the [project]
+# table below and knows how to package the code under src/ into an installable wheel.
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bert-imdb-sentiment"
+version = "0.1.0"
+description = "Fine-tune BERT for binary sentiment classification on IMDB movie reviews (PyTorch)."
+readme = "README.md"
+# 3.10-3.12: the range with reliable wheels for the whole ML stack (torch/transformers/spaCy).
+requires-python = ">=3.10,<3.13"
+
+# Runtime dependencies, pinned for reproducibility (minimal set - nothing we do not import).
+dependencies = [
+    "torch==2.4.1",            # deep-learning framework; installed from the CUDA index (see [tool.uv] below)
+    "transformers==4.44.2",    # Hugging Face: BertTokenizer + BertForSequenceClassification
+    "spacy==3.7.5",            # optional text cleaning (stopword/punctuation removal) before tokenizing
+    "pandas==2.2.2",           # tabular I/O for the reviews CSV
+    "scikit-learn==1.5.1",     # train/test split + accuracy/precision/recall/F1 metrics
+    "numpy==1.26.4",           # pinned <2 to stay ABI-compatible across the stack above
+]
+
+[project.scripts]
+# Exposes a single console command `bert-imdb` that dispatches to argparse subcommands
+# (preprocess / train / evaluate / predict). Defined in src/bert_imdb_sentiment/cli.py.
+bert-imdb = "bert_imdb_sentiment.cli:main"
+
+[project.optional-dependencies]
+# Dev-only tools, not needed to run the package. Installed via `uv sync --extra dev`.
+dev = [
+    "ruff==0.6.9",             # linter/formatter
+    "pytest==8.3.3",           # test runner (tiny-slice smoke test)
+]
+
+# --- uv-specific configuration -------------------------------------------------
+# PyTorch's CUDA builds are NOT on PyPI; they live on PyTorch's own wheel index.
+# We declare that index and tell uv to resolve `torch` from it, so the install
+# uses the GPU-enabled build (cu121) instead of the default CPU-only wheel.
+[[tool.uv.index]]
+name = "pytorch-cu121"
+url = "https://download.pytorch.org/whl/cu121"
+explicit = true                # only used for packages explicitly routed to it (below)
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu121" }
+
+# --- ruff (lint) ---------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+# A pragmatic default rule set: pyflakes (F), pycodestyle (E/W), isort (I), pyupgrade (UP).
+select = ["E", "F", "W", "I", "UP"]
+
+# --- hatchling: where the importable package lives -----------------------------
+[tool.hatch.build.targets.wheel]
+packages = ["src/bert_imdb_sentiment"]
