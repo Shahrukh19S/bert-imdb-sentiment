@@ -18,17 +18,19 @@ from .preprocessing import LABEL_MAP  # shared sentiment-string -> integer mappi
 
 def load_tokenizer(model_name: str) -> BertTokenizer:
     """Load the WordPiece tokenizer that matches the pre-trained model checkpoint."""
-    return BertTokenizer.from_pretrained(model_name)
+    # Set clean_up_tokenization_spaces at load time (its default is changing across versions);
+    # doing it here silences a transformers FutureWarning without affecting behavior.
+    return BertTokenizer.from_pretrained(model_name, clean_up_tokenization_spaces=True)
 
 
 def encode(texts, tokenizer: BertTokenizer, max_len: int):
     """Tokenize an iterable of texts into padded/truncated input_ids + attention_mask tensors."""
     encoded = tokenizer(
         list(texts),
-        padding=True,         # pad shorter sequences so the batch is a rectangular tensor
-        truncation=True,      # cut sequences longer than max_len
+        padding=True,          # pad shorter sequences so the batch is a rectangular tensor
+        truncation=True,       # cut sequences longer than max_len
         max_length=max_len,
-        return_tensors="pt",  # return PyTorch tensors
+        return_tensors="pt",   # return PyTorch tensors
     )
     return encoded["input_ids"], encoded["attention_mask"]
 

@@ -59,8 +59,8 @@ torch = { index = "pytorch-cu121" }
 
 # --- ruff (lint) ---------------------------------------------------------------
 [tool.ruff]
-line-length = 100
-target-version = "py310"
+line-length = 120          # max characters per line; ruff flags E501 ("line too long") above this
+target-version = "py310"   # lint against Python 3.10+ syntax and features
 
 [tool.ruff.lint]
 # A pragmatic default rule set: pyflakes (F), pycodestyle (E/W), isort (I), pyupgrade (UP).
