@@ -1,0 +1,16 @@
+# Pinned dependencies for pip users: `pip install -r requirements.txt`.
+# pyproject.toml + uv.lock are the source of truth and the fully reproducible path (`uv sync`);
+# this mirrors the top-level runtime dependencies for people who prefer plain pip.
+
+# PyTorch's CUDA build is not on PyPI; it lives on PyTorch's own wheel index.
+--extra-index-url https://download.pytorch.org/whl/cu121
+
+torch==2.4.1
+transformers==4.44.2
+spacy==3.7.5
+click==8.1.7
+# spaCy English model used by the optional cleaning step (installed straight from spaCy's releases):
+en_core_web_md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl
+pandas==2.2.2
+scikit-learn==1.5.1
+numpy==1.26.4
