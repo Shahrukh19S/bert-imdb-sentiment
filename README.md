@@ -87,7 +87,7 @@ Useful flags: `--no-clean` (skip spaCy cleaning and use raw text), `--fp16` (mix
 
 ## Dataset
 
-The full dataset is the [IMDB 50K Movie Reviews](https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews) dataset (50,000 labeled reviews, with `review` and `sentiment` columns). It is not committed to this repository; download it and point `--data` at the CSV. A small balanced sample (`data/sample/imdb_sample.csv`) is included so every command works immediately without the download.
+The full dataset is the [IMDB 50K Movie Reviews](https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews) dataset from Kaggle (50,000 labeled reviews, with `review` and `sentiment` columns). It is not committed to this repository; download it from Kaggle and point `--data` at the CSV. A small balanced sample (`data/sample/imdb_sample.csv`) is included so every command works immediately without the download.
 
 ## How it works
 
