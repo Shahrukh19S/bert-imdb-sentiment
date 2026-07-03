@@ -21,6 +21,13 @@ dependencies = [
     "torch==2.4.1",            # deep-learning framework; installed from the CUDA index (see [tool.uv] below)
     "transformers==4.44.2",    # Hugging Face: BertTokenizer + BertForSequenceClassification
     "spacy==3.7.5",            # optional text cleaning (stopword/punctuation removal) before tokenizing
+    "click==8.1.7",            # spaCy 3.7 imports its CLI (which needs click) at package import time;
+                               # the current typer version does not pull click in, so declare it explicitly
+
+    # The English model spaCy uses for cleaning, pulled straight from spaCy's model
+    # releases so `uv sync` installs it automatically (no separate download step, and it
+    # sidesteps a spaCy-CLI/click incompatibility in the current typer version).
+    "en_core_web_md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl",
     "pandas==2.2.2",           # tabular I/O for the reviews CSV
     "scikit-learn==1.5.1",     # train/test split + accuracy/precision/recall/F1 metrics
     "numpy==1.26.4",           # pinned <2 to stay ABI-compatible across the stack above
@@ -62,3 +69,7 @@ select = ["E", "F", "W", "I", "UP"]
 # --- hatchling: where the importable package lives -----------------------------
 [tool.hatch.build.targets.wheel]
 packages = ["src/bert_imdb_sentiment"]
+
+# Allow the direct-URL dependency (the spaCy model wheel) in project metadata.
+[tool.hatch.metadata]
+allow-direct-references = true
