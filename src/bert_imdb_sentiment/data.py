@@ -1,4 +1,4 @@
-"""Turn cleaned review text into the tensors BERT consumes, and build DataLoaders.
+"""Turn cleaned review text into the tensors BERT consumes, and build train/val/test datasets.
 
 BERT expects three parallel tensors per example:
     input_ids       - each token mapped to its vocabulary id
@@ -9,7 +9,7 @@ BERT expects three parallel tensors per example:
 from __future__ import annotations  # allow modern type-hint syntax on Python 3.10
 
 import torch  # builds the label tensor and holds the tokenized inputs
-from sklearn.model_selection import train_test_split  # stratified split into train/test sets
+from sklearn.model_selection import train_test_split  # stratified splitting into train/val/test
 from torch.utils.data import DataLoader, TensorDataset  # batch/iterate tensors while training
 from transformers import BertTokenizer  # converts raw text into BERT's WordPiece token ids
 
@@ -41,31 +41,41 @@ def labels_to_tensor(sentiments) -> torch.Tensor:
     return torch.tensor([LABEL_MAP[s] for s in sentiments], dtype=torch.long)
 
 
-def make_datasets(df, tokenizer: BertTokenizer, max_len: int, test_size: float, seed: int):
-    """Encode reviews and split into train/test TensorDatasets, stratified by label.
+def make_full_dataset(df, tokenizer: BertTokenizer, max_len: int) -> TensorDataset:
+    """Encode every row of `df` into a single TensorDataset (no split).
 
-    Expects `df` to have a `cleaned_review` column (from preprocessing.add_cleaned_column)
-    and a `sentiment` column of label strings.
+    Used to score the model on an entire labeled slice, e.g. reviews it never trained on.
+    Expects `cleaned_review` and `sentiment` columns.
+    """
+    input_ids, attention_mask = encode(df["cleaned_review"], tokenizer, max_len)
+    labels = labels_to_tensor(df["sentiment"])
+    return TensorDataset(input_ids, attention_mask, labels)
+
+
+def make_splits(df, tokenizer: BertTokenizer, max_len: int, test_size: float, val_size: float, seed: int):
+    """Encode reviews and split into stratified train / validation / test TensorDatasets.
+
+    The test set is carved out first and is never used during training; validation is what early
+    stopping watches. Splitting is deterministic given the same `df` and `seed`, so training and a
+    later evaluation reconstruct exactly the same test set.
     """
     input_ids, attention_mask = encode(df["cleaned_review"], tokenizer, max_len)
     labels = labels_to_tensor(df["sentiment"])
 
-    # Stratify so both splits keep the original positive/negative balance.
-    (
-        train_ids, test_ids,
-        train_mask, test_mask,
-        train_labels, test_labels,
-    ) = train_test_split(
-        input_ids, attention_mask, labels,
-        test_size=test_size, random_state=seed, stratify=labels,
+    # 1) carve off the test set (stratified so it keeps the positive/negative balance)
+    (ids_rest, ids_test, mask_rest, mask_test, y_rest, y_test) = train_test_split(
+        input_ids, attention_mask, labels, test_size=test_size, random_state=seed, stratify=labels,
     )
-    train_ds = TensorDataset(train_ids, train_mask, train_labels)
-    test_ds = TensorDataset(test_ids, test_mask, test_labels)
-    return train_ds, test_ds
+    # 2) split the remainder into train and validation (also stratified)
+    (ids_train, ids_val, mask_train, mask_val, y_train, y_val) = train_test_split(
+        ids_rest, mask_rest, y_rest, test_size=val_size, random_state=seed, stratify=y_rest,
+    )
+    train_ds = TensorDataset(ids_train, mask_train, y_train)
+    val_ds = TensorDataset(ids_val, mask_val, y_val)
+    test_ds = TensorDataset(ids_test, mask_test, y_test)
+    return train_ds, val_ds, test_ds
 
 
-def make_dataloaders(train_ds: TensorDataset, test_ds: TensorDataset, batch_size: int):
-    """Wrap datasets in DataLoaders; shuffle the training data, keep test order fixed."""
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
-    test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False)
-    return train_loader, test_loader
+def make_loader(dataset: TensorDataset, batch_size: int, shuffle: bool) -> DataLoader:
+    """Wrap a dataset in a DataLoader (shuffle only the training split)."""
+    return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle)

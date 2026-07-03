@@ -17,7 +17,8 @@ from .utils import configure_stdout  # force UTF-8 output so the console never c
 def _add_common(parser: argparse.ArgumentParser) -> None:
     """Attach the options shared by every subcommand (data source + core knobs)."""
     parser.add_argument("--data", type=str, default=None, help="path to a reviews CSV (columns: review,sentiment)")
-    parser.add_argument("--n-reviews", type=int, default=None, help="use only the first N reviews")
+    parser.add_argument("--n-reviews", type=int, default=None, help="use only N reviews (after --offset)")
+    parser.add_argument("--offset", type=int, default=None, help="skip the first N rows (e.g. to score unseen data)")
     parser.add_argument("--max-len", type=int, default=None, help="max tokens per review")
     parser.add_argument("--batch-size", type=int, default=None, help="batch size")
     parser.add_argument("--seed", type=int, default=None, help="random seed")
@@ -32,18 +33,23 @@ def _config_from_args(args: argparse.Namespace) -> Config:
         cfg.data_path = Path(args.data)
     if args.n_reviews is not None:
         cfg.n_reviews = args.n_reviews
+    if args.offset is not None:
+        cfg.offset = args.offset
     if args.max_len is not None:
         cfg.max_len = args.max_len
     if args.batch_size is not None:
         cfg.batch_size = args.batch_size
     if args.seed is not None:
         cfg.seed = args.seed
-    if getattr(args, "epochs", None) is not None:  # only the train subcommand defines --epochs
-        cfg.epochs = args.epochs
-    if getattr(args, "lr", None) is not None:       # only the train subcommand defines --lr
+    if getattr(args, "epochs", None) is not None:     # only the train subcommand defines --epochs
+        cfg.max_epochs = args.epochs                   # --epochs sets the early-stopping upper bound
+    if getattr(args, "patience", None) is not None:   # only the train subcommand defines --patience
+        cfg.patience = args.patience
+    if getattr(args, "lr", None) is not None:         # only the train subcommand defines --lr
         cfg.learning_rate = args.lr
-    cfg.clean = not args.no_clean  # cleaning is on by default; --no-clean turns it off
+    cfg.clean = not args.no_clean       # cleaning is on by default; --no-clean turns it off
     cfg.use_fp16 = args.fp16
+    cfg.eval_all = getattr(args, "all", False)  # only the evaluate subcommand defines --all
     return cfg
 
 
@@ -54,12 +60,16 @@ def _build_parser() -> argparse.ArgumentParser:
 
     _add_common(sub.add_parser("preprocess", help="clean reviews and print a quick summary"))
 
-    p_train = sub.add_parser("train", help="fine-tune BERT and save the model")
+    p_train = sub.add_parser("train", help="fine-tune BERT (early stopping) and save the best model")
     _add_common(p_train)
-    p_train.add_argument("--epochs", type=int, default=None, help="number of training epochs")
+    p_train.add_argument("--epochs", type=int, default=None, help="max epochs (early stopping may stop sooner)")
+    p_train.add_argument("--patience", type=int, default=None, help="early-stopping patience in epochs")
     p_train.add_argument("--lr", type=float, default=None, help="learning rate")
 
-    _add_common(sub.add_parser("evaluate", help="evaluate the saved model on the test split"))
+    p_eval = sub.add_parser("evaluate", help="evaluate the saved model")
+    _add_common(p_eval)
+    p_eval.add_argument("--all", action="store_true",
+                        help="score every loaded review instead of the test split (use with --offset)")
 
     p_pred = sub.add_parser("predict", help="predict sentiment for one or more reviews")
     _add_common(p_pred)
