@@ -113,4 +113,4 @@ A smoke test runs the full train and evaluate pipeline on a tiny slice to confir
 
 ## License
 
-To be added.
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Abdullah Ansari (Shahrukh19S).
